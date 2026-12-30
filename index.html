@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0c0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Amigos de Merda" />
+  <meta name="description" content="Baralho digital mobile de Amigos de Merda com sorteio aleatório sem repetição, pilha de descarte e zoom nas cartas." />
+  <title>Amigos de Merda</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">Amigos de Merda</h1>
+        <span class="progress-text" id="progressText" aria-live="polite">0 / 107</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="btnHistory" aria-label="Ver monte de descarte" title="Descarte">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="16" rx="2"></rect>
+            <path d="M7 2h12a2 2 0 0 1 2 2v12"></path>
+          </svg>
+          <span class="badge" id="discardBadge">0</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnReset" aria-label="Resetar baralho" title="Resetar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <nav class="editions-bar" id="editionsBar" aria-label="Selecionar edição"></nav>
+
+    <main class="stage" id="stage">
+      <!-- Estado inicial: capa do baralho -->
+      <div class="deck-idle" id="deckIdle">
+        <div class="deck-stack">
+          <div class="deck-card-back back-2" aria-hidden="true"></div>
+          <div class="deck-card-back back-1" aria-hidden="true"></div>
+          <img id="coverImage" class="cover-image" src="assets/covers/capa-preta.webp" alt="Capa do baralho Amigos de Merda" />
+        </div>
+        <p class="idle-hint" id="idleHint">Toque em <strong>Sortear carta</strong> para começar a rodada.</p>
+      </div>
+
+      <!-- Carta sorteada -->
+      <button type="button" class="card-viewport hidden" id="cardViewport" aria-label="Ampliar carta atual">
+        <img id="currentCardImg" class="card-image" alt="Carta sorteada" decoding="async" />
+        <span class="card-meta" id="cardMeta">
+          <span class="edition-dot" id="cardEditionDot"></span>
+          <span id="cardEditionLabel">Principal</span>
+          <span class="zoom-hint">· Toque p/ zoom</span>
+        </span>
+      </button>
+
+      <!-- Baralho esgotado -->
+      <div class="deck-empty hidden" id="deckEmpty" role="status" aria-live="polite">
+        <div class="empty-icon" aria-hidden="true">🃏</div>
+        <h2>Baralho esgotado!</h2>
+        <p id="emptyMessage">Todas as cartas desta rodada já saíram.</p>
+        <button type="button" class="btn-primary btn-empty-reset" id="btnEmptyReset">
+          Embaralhar e começar de novo
+        </button>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <div class="stats-row" aria-live="polite">
+        <span id="remainingLabel">Restam: <strong>107</strong></span>
+        <span class="dot-sep" aria-hidden="true">•</span>
+        <span id="discardLabel">Descarte: <strong>0</strong></span>
+      </div>
+      <div class="buttons-row">
+        <button type="button" class="btn-primary" id="btnDraw">
+          Sortear carta
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal de Zoom em Tela Cheia -->
+  <div class="modal modal-zoom hidden" id="zoomModal" role="dialog" aria-modal="true" aria-label="Visualização ampliada da carta">
+    <div class="zoom-topbar">
+      <span class="zoom-caption" id="zoomCaption">Carta</span>
+      <div class="zoom-actions">
+        <button type="button" class="pill-btn" id="btnZoomToggle" aria-label="Alternar nível de zoom">1×</button>
+        <button type="button" class="icon-btn" id="btnCloseZoom" aria-label="Fechar zoom">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="zoom-scroll" id="zoomScroll">
+      <img id="zoomImage" class="zoom-image" alt="Carta ampliada" />
+    </div>
+  </div>
+
+  <!-- Modal de Histórico / Monte de Descarte -->
+  <div class="modal modal-sheet hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-backdrop" data-close="historyModal"></div>
+    <div class="sheet-panel">
+      <div class="sheet-header">
+        <div>
+          <h2 id="historyTitle">Monte de descarte</h2>
+          <p class="sheet-subtitle" id="historySubtitle">0 cartas sorteadas nesta rodada</p>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseHistory" aria-label="Fechar histórico">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="history-body" id="historyBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação de Reset -->
+  <div class="modal modal-confirm hidden" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-backdrop" data-close="resetModal"></div>
+    <div class="confirm-panel">
+      <h2 id="resetTitle">Resetar baralho?</h2>
+      <p id="resetDescription">Todas as cartas do monte de descarte voltam para o monte de compra e serão embaralhadas novamente.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary" id="btnCancelReset">Cancelar</button>
+        <button type="button" class="btn-danger" id="btnConfirmReset">Resetar e embaralhar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
