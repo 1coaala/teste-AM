@@ -1,4 +1,4 @@
-# Amigos de Merda — App Web Mobile
+# AMerda — App Web Mobile
 
 Aplicativo web estático e otimizado para celulares com as **107 cartas reais** extraídas da pasta do Google Drive, convertidas para WebP com excelente legibilidade.
 
